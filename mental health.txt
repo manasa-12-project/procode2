@@ -1,0 +1,119 @@
+from transformers import pipeline
+
+# Use a pre-trained conversational model
+# This model is a simple chatbot, not a medical professional.
+# For a real application, a fine-tuned model on a specific mental health dataset is required.
+chatbot = pipeline("conversational", model="microsoft/DialoGPT-medium")
+
+def generate_response(user_input, conversation_history):
+    """
+    Generates a conversational response using a pre-trained model.
+
+    Args:
+        user_input (str): The user's message.
+        conversation_history (list): A list of past conversation turns.
+
+    Returns:
+        str: The AI's generated response.
+    """
+    if not conversation_history:
+        # Start a new conversation if no history exists
+        conversation = chatbot(user_input, "none")
+    else:
+        # Continue an existing conversation
+        conversation = chatbot(user_input, conversation_history[-1])
+
+    return conversation["generated_text"]
+
+# Example of how the model works
+conversation_log = []
+user_message = "I've been feeling really down lately."
+ai_response = generate_response(user_message, conversation_log)
+print(f"User: {user_message}")
+print(f"AI: {ai_response}")
+
+# Update conversation history
+conversation_log.append({"role": "user", "content": user_message})
+conversation_log.append({"role": "assistant", "content": ai_response})
+
+user_message_2 = "I'm not sure why."
+ai_response_2 = generate_response(user_message_2, conversation_log)
+print(f"User: {user_message_2}")
+print(f"AI: {ai_response_2}")
+from textblob import TextBlob
+
+def get_sentiment(text):
+    """
+    Analyzes the sentiment of a given text.
+
+    Args:
+        text (str): The text to analyze.
+
+    Returns:
+        tuple: A tuple containing polarity (-1 to 1) and subjectivity (0 to 1).
+    """
+    analysis = TextBlob(text)
+    return analysis.sentiment.polarity, analysis.sentiment.subjectivity
+
+# Example of sentiment analysis
+user_input_1 = "I am so happy today!"
+polarity_1, _ = get_sentiment(user_input_1)
+print(f"'{user_input_1}' has a polarity of: {polarity_1}")
+
+user_input_2 = "I feel so sad and lonely."
+polarity_2, _ = get_sentiment(user_input_2)
+print(f"'{user_input_2}' has a polarity of: {polarity_2}")
+
+def mood_check(polarity):
+    """Provides a simple mood classification based on polarity."""
+    if polarity > 0.2:
+        return "positive"
+    elif polarity < -0.2:
+        return "negative"
+    else:
+        return "neutral"
+
+print(f"The user's mood is: {mood_check(polarity_2)}")
+from flask import Flask, request, jsonify
+from transformers import pipeline
+
+app = Flask(_name_)
+
+# Load the AI model
+# In a production environment, this would be loaded only once
+chatbot = pipeline("conversational", model="microsoft/DialoGPT-medium")
+
+# This will simulate a conversation log for a single session
+conversation_history = []
+
+@app.route('/api/chat', methods=['POST'])
+def chat():
+    """API endpoint to receive user messages and return AI responses."""
+    try:
+        data = request.get_json()
+        user_input = data.get('message', '')
+
+        if not user_input:
+            return jsonify({"error": "No message provided"}), 400
+
+        # Run the AI model with the current conversation history
+        # Note: This is a simplified example. A real app would manage history per user.
+        conversation_output = chatbot(user_input, conversation_history)
+        ai_response = conversation_output["generated_text"]
+
+        # Update the history
+        conversation_history.append(user_input)
+        conversation_history.append(ai_response)
+        
+        # In a real app, you would also perform sentiment analysis here
+        # and save the data to a database.
+
+        return jsonify({"response": ai_response})
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if _name_ == '_main_':
+    # Run the server
+    # For a real application, ensure you have proper security and configuration.
+    app.run(debug=True)
